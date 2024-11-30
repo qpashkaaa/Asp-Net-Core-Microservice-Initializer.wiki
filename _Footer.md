@@ -1,3 +1,6 @@
+**Repository with the basic Onion-Architecture-Microservice template:**
+- [NET8-Onion-Architecture-Microservice-Template](https://github.com/qpashkaaa/NET8-Onion-Architecture-Microservice-Template)
+
 **All NuGet packages:**
 - [AspNetCoreMicroserviceInitializer.Registrations](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.Registrations/)
 - [AspNetCoreMicroserviceInitializer.TradingDesk](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.TradingDesk/)
