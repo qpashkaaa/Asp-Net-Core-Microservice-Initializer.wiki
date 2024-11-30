@@ -1,4 +1,5 @@
 # **Вводная информация.**
+- Для быстрого разворачивания микросервиса, можно воспользоваться моим проектом для инициализации ***.NET 8 Web Api Onion Architecture Microservice***: [NET8-Onion-Architecture-Microservice-Template](https://github.com/qpashkaaa/NET8-Onion-Architecture-Microservice-Template).
 - Для удобного использования советую сразу в проект устанавливать все 3 библиотеки, т.к. каждая из них может пригодиться в той или иной степени.
 - Перед добавлением библиотек советую удалить автоматически добавляемый NuGet *"Swashbuckle.AspNetCore"* в проекте *"ASP .NET 8 Web API"*, т.к. данный NuGet пакет содержится в *"AspNetCoreMicroserviceInitializer.TradingDesk"*.
 - Для настройки микросервиса (его серверной части) и добавления модулей из библиотеки используется новый класс - ***WebApplicationFacade***, который служит "оберткой" для ***WebApplication*** и ***WebApplicationBuilder*** и позволяет гибко настроить желаемые модули.
@@ -193,6 +194,305 @@ public enum WebApplicationModules
 ## ***AspNetCoreMicroserviceInitializer.Registrations***
 
 ### **Что делает эта библиотека?**
+Эта библиотека добавляет в Ваш проект класс ***WebApplicationFacade***. Он расширяет возможности стандартного ***WebApplicationBuilder***, добавляя новый функционал, такой как:
+- Добавление любого модуля из ***WebApplicationModules (enum, который описан в самом начале)***, который производит автоматическую регистрацию какого-либо элемента.
+
+```CSharp
+var modules = new List<WebApplicationModules>
+{
+    WebApplicationModules.Database,
+    WebApplicationModules.Settings,
+    WebApplicationModules.Services,
+    WebApplicationModules.Serilog,
+    WebApplicationModules.HealthChecks
+};
+
+var app = new WebApplicationFacade(modules)
+    .CreateApplication();
+
+app.Run();
+```
+- Добавление дополнительной конфигурации к WebApplicationBuilder, с помощью использования метода .AddAdditionalModules().
+
+```CSharp
+var app = new WebApplicationFacade(modules)
+    .AddAdditionalModules(builder =>
+    {
+        builder.Services.AddGrpc();
+        builder.Services.AddScoped<ICatsFactRepository, CatsFactRepository>();
+    })
+    .CreateApplication();
+```
+
+- Добавление дополнительной конфигурации Serilog, если используется данный модуль с помощью метода .AddAdditionalSerilogConfiguration().
+
+```CSharp
+var app = new WebApplicationFacade(modules)
+    .AddAdditionalSerilogConfiguration((builder, serviceProvider, configuration) =>
+    {
+        configuration.Filter.ByExcluding(Matching.WithProperty<string>("RequestPath", path =>
+            "/health".Equals(path, StringComparison.OrdinalIgnoreCase)));
+    })
+    .CreateApplication();
+```
+
+- Инициализация базового конфига appsettings.json с помощью метода .InitBaseConfig(). При использовании данного метода, в конфиг добавятся секции моделей настроек со значениями по умолчанию, если этой секции не существует. У моделей настроек должен быть атрибут <see cref="AutoRegisterConfigSettingsAttribute"/>.
+> По умолчанию используется путь до appsetting.json, но если Ваша конфигурация находится в другом файле, вы можете изменить путь, передав его в параметр метода. Путь должен быть либо абсолютным, либо относительным от исполняемого файла (*{your-project-path}\bin\Debug\net8.0*).
+
+> ВАЖНО! Не используйте этот метод при разворачивании приложения внутри Docker. Предполагается, что сначала поучаются файлы, настраиваются и после уже контейнер разворачивается в Docker, а там не требуется использование этого метода, т.к. все уже должно быть настроено.
+
+```CSharp
+var app = new WebApplicationFacade(modules)
+    .InitBaseConfig()
+    .CreateApplication();
+```
+```CSharp
+/// <summary>
+/// Модель настроек для Cats Facts Api.
+/// </summary>
+[AutoRegisterConfigSettings]
+public class CatsFactsApiSettings
+{
+    /// <summary>
+    /// Endpoint для Health Check.
+    /// </summary>
+    public required string HealthCheckEndpoint { get; set; }
+
+    /// <summary>
+    /// Endpoint для получения информации.
+    /// </summary>
+    public required string Endpoint { get; set; }
+
+    /// <summary>
+    /// Endpoint для получения страницы.
+    /// </summary>
+    public required string PageEndpoint { get; set; }
+
+    /// <summary>
+    /// Индекс максимальной страницы (для генерации списка случайных фактов).
+    /// </summary>
+    public required int MaxPage { get; set; }
+
+    /// <summary>
+    /// Максимальный лимит страницы (для генерации списка случайных фактов).
+    /// </summary>
+    public required int MaxLimit { get; set; }
+}
+```
+```Json
+"CatsFactsApiSettings": {
+  "Endpoint": "https://catfact.ninja/fact",
+  "HealthCheckEndpoint": "https://catfact.ninja",
+  "PageEndpoint": "https://catfact.ninja/facts",
+  "MaxPage": 20,
+  "MaxLimit": 10
+}
+```
+
+- Инициализация стандартных файлов docker-compose с помощью метода .InitBaseDockerComposeFiles().
+> Данный метод инициализирует файлы: 
+>- develop.env - файл конфигурации для Docker. Инициализируется с помощью конфига appsettings.json. Метод переносит все json объекты из файла appsettings.json и записывает их в виде конфигурации, воспринимаемой Docker.
+>- docker-compose.yml - файл конфигурации docker-compose. Добавляет шаблонные блоки для инициализации нужных сервисов в docker-compose.
+
+> Созданные файлы, после запуска приложения сохраняются рядом с исполняемым файлом: *{your-project-path}\bin\Debug\net8.0\DockerTemplates*. После запуска приложения, можно скопировать сформированные файлы в удобное место.
+
+```CSharp
+var dockerComposeModules = new List<DockerComposeFileModules>
+{
+    DockerComposeFileModules.Server,
+    DockerComposeFileModules.PostgreSql,
+    DockerComposeFileModules.Adminer
+};
+
+var app = new WebApplicationFacade(modules)
+    .InitBaseConfig()
+    .InitBaseDockerComposeFiles(dockerComposeModules)
+    .CreateApplication();
+```
+
+```CSharp
+/// <summary>
+/// Модули файлов docker-compose.
+/// </summary>
+public enum DockerComposeFileModules
+{
+    /// <summary>
+    /// Модуль сервера (само приложение ASP.NET API).
+    /// </summary>
+    Server = 0,
+    
+    /// <summary>
+    /// Модуль клиента (если для приложения будет создано frontend-приложение).
+    /// </summary>
+    Client = 1,
+    
+    /// <summary>
+    /// Модуль Adminer для обращения к базам данных внутри docker-compose.
+    /// </summary>
+    Adminer = 2,
+    
+    /// <summary>
+    /// Модуль базы данных MongoDB.
+    /// </summary>
+    MongoDb = 3,
+    
+    /// <summary>
+    /// Модуль MongoExpress для обращения к MongoDb внутри docker-compose.
+    /// </summary>
+    MongoExpress = 4,
+    
+    /// <summary>
+    /// Модуль базы данных ClickHouse.
+    /// </summary>
+    ClickHouse = 5,
+    
+    /// <summary>
+    /// Модуль базы данных MySql.
+    /// </summary>
+    MySql = 6,
+    
+    /// <summary>
+    /// Модуль базы данных Redis.
+    /// </summary>
+    Redis = 7,
+    
+    /// <summary>
+    /// Модуль базы данных Elasticsearch.
+    /// </summary>
+    Elasticsearch = 8,
+    
+    /// <summary>
+    /// Модуль Kibana для обращения к Elasticsearch внутри docker-compose.
+    /// </summary>
+    Kibana = 9,
+    
+    /// <summary>
+    /// Модуль базы данных Cassandra.
+    /// </summary>
+    Cassandra = 10,
+    
+    /// <summary>
+    /// Модуль брокера распределенных сообщений RabbitMq.
+    /// </summary>
+    RabbitMq = 11,
+    
+    /// <summary>
+    /// Модуль системы мониторинга Prometheus.
+    /// </summary>
+    Prometheus = 12,
+    
+    /// <summary>
+    /// Модуль системы мониторинга Grafana.
+    /// </summary>
+    Grafana = 13,
+    
+    /// <summary>
+    /// Модуль веб-сервера Nginx.
+    /// </summary>
+    Nginx = 14,
+    
+    /// <summary>
+    /// Модуль базы данных PostgreSql.
+    /// </summary>
+    PostgreSql = 15
+}
+```
+```env
+# Путь до .env файла относительно docker-compose (используется для прописывания .env файлов в сервисы docker-compose).
+ENV_FILE=develop.env
+
+# Временная зона приложений.
+TIME_ZONE=Europe/Moscow
+
+FactsMicroserviceDbContextSettings__ConnectionString=Host=localhost:5432; Database=microservice; Username=postgres; Password=postgres
+FactsMicroserviceDbContextSettings__Schema=FactsMicroservice
+FactsMicroserviceDbContextSettings__MigrationsTableName=__EFMigrationsHistory
+FactsMicroserviceDbContextSettings__MigrationsSchema=FactsMicroservice
+
+CatsFactsApiSettings__Endpoint=https://catfact.ninja/fact
+CatsFactsApiSettings__HealthCheckEndpoint=https://catfact.ninja
+CatsFactsApiSettings__PageEndpoint=https://catfact.ninja/facts
+CatsFactsApiSettings__MaxPage=20
+CatsFactsApiSettings__MaxLimit=10
+
+HealthChecksSettings__Endpoint=/health
+HealthChecksSettings__UIEnable=True
+HealthChecksSettings__EndpointFullUrl=https://localhost:7071/health
+HealthChecksSettings__UIEvaluationTimeInSeconds=15
+HealthChecksSettings__UIApiMaxActiveRequests=1
+
+Serilog__Using__0=Serilog.Sinks.Console
+Serilog__Using__1=Serilog.Sinks.PostgreSQL.Alternative
+Serilog__MinimumLevel__Default=Information
+Serilog__MinimumLevel__Override__Microsoft=Warning
+Serilog__MinimumLevel__Override__System=Warning
+Serilog__MinimumLevel__Override__HealthChecks=Warning
+Serilog__MinimumLevel__Override__AspNetCore.HealthChecks.UI=Warning
+Serilog__MinimumLevel__Override__AspNetCore.HealthChecks.UI.Client=Warning
+Serilog__MinimumLevel__Override__AspNetCore.HealthChecks.UI.InMemory.Storage=Warning
+Serilog__WriteTo__0__Name=Console
+Serilog__WriteTo__0__OutputTemplate=[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}
+Serilog__WriteTo__0__Args=null
+Serilog__WriteTo__1__Name=PostgreSQL
+Serilog__WriteTo__1__OutputTemplate=null
+Serilog__WriteTo__1__Args__connectionString=Host=localhost:5432; Database=microservice; Username=postgres; Password=postgres
+Serilog__WriteTo__1__Args__schemaName=FactsMicroservice
+Serilog__WriteTo__1__Args__tableName=ServerLogs
+Serilog__WriteTo__1__Args__needAutoCreateTable=True
+Serilog__Properties__ApplicationName=FactsMicroservice
+```
+
+```Yml
+version: "3.9"
+
+networks:
+  app-network:
+
+services:
+
+  server:
+    build:
+      # Можно либо обратиться к конкретному image, либо к Dockerfile.
+      #image:
+      #context: 
+      #dockerfile: 
+    container_name: server
+    environment:
+      TZ: ${TIME_ZONE}
+    ports:
+      - "8000:8000"
+    env_file: ${ENV_FILE}
+    networks:
+      - app-network
+
+  adminer:
+    image: adminer:latest
+    container_name: adminer
+    ports:
+      - "8002:8002"
+    environment:
+      TZ: ${TIME_ZONE}
+    networks:
+      - app-network
+
+  postgres:
+    image: postgres:latest
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      TZ: ${TIME_ZONE}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    env_file: ${ENV_FILE}
+    networks:
+      - app-network
+```
 
 ### **Основные модули для работы.**
 
