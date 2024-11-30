@@ -623,16 +623,204 @@ public class CatsFactsApiClient : ICatsFactsApiClient
 - [AspNetCoreMicroserviceInitializer.Database](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.Database/)
 
 ## ***AspNetCoreMicroserviceInitializer.TradingDesk***
+Эта библиотека содержит инвентарь для [AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#aspnetcoremicroserviceinitializerregistrations), а именно:
+- **[Атрибуты](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F)**, описанные в начале документации.
+- **Enums**, описанные [в начале](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F) документации и в разделе ["Что делает эта библиотека" у AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0).
+- **Exceptions** - AttributeException, которое выбрасывается в случае ошибки в каком-либо атрибуте.
+- **HangfireFilters** - AllAuthorizationFilter (фильтр для автоматической авторизации всех запросов, при запросе дашборда Hangfire. Заполняется в конфиге appsettings.json).
+```Json
+  "HangfireDashboardSettings": {
+    "EnableCustomAuthorization": true,
+    "FilterName": "AllAuthorizationFilter"
+  }
+```
+```CSharp
+/// <summary>
+/// Фильтр для автоматической авторизации всех запросов, при запросе дашборда <see cref="Hangfire"/>.
+/// </summary>
+public class AllAuthorizationFilter : IDashboardAuthorizationFilter
+{
+    /// <summary>
+    /// Метод авторизации.
+    /// </summary>
+    /// <param name="context">Контекст дашборда.</param>
+    /// <returns><see langword="true"/> для всех случаев.</returns>
+    public bool Authorize([NotNull] DashboardContext context) => true;
+}
+```
+- **Helpers** - различные помощники для работы с модулями. Среди них: **DockerComposeFilesHelper**, **AssemblyHelper**, **JsonHelper**.
+- **Interfaces** - **IHangfireBackgroundTask**, **IMigrator** (используется только для внутренней реализации мигратора), **IServiceImplementationFactory{TService}** - интерфейс добавления фабричной функции для создания экземпляра сервиса внутри Dependency Injection контейнера.
+```CSharp
+[AutoRegisterHangfireTask(typeof(DateTimeTaskSettings))]
+public class DateTimeTask : IHangfireBackgroundTask
+{
+    private readonly DateTimeService _dateTimeService;
+    private readonly ILogger<DateTimeTask> _logger;
 
+    public DateTimeTask(
+        DateTimeService dateTimeService,
+        ILogger<DateTimeTask> logger)
+    {
+        _dateTimeService = dateTimeService;
+        _logger = logger;
+    }
+
+    public async Task ExecuteAsync()
+    {
+        var currentDateTime = await _dateTimeService.GetDateTimeWithMessageAsync();
+
+        _logger.LogInformation(currentDateTime);
+    }
+}
+```
+```CSharp
+[AutoRegisterService(ServiceLifetime.Singleton, typeof(IRandomWordService))]
+public class RandomWordService : IRandomWordService, IServiceImplementationFactory<RandomWordService>
+{
+    ...
+    /// <summary>
+    /// A factory function,which is added using <see cref="IServiceImplementationFactory{TService}"/> that will be used when registering the service and return <see cref="RandowShortWordService"/>.
+    /// </summary>
+    /// <remarks>
+    /// For a test, you can comment out this line and remove the interface from the class. And you will be able to observe the generation of random words of more than 5 characters.
+    /// </remarks>
+    public Func<IServiceProvider, RandomWordService> ImplementationFactory => (sp) => new RandowShortWordService();
+    ...
+}
+```
+```CSharp
+public class RandowShortWordService : RandomWordService
+{
+    protected override int MaxWordLength => 5;
+
+    public override string GetRandomWord()
+    {
+        return base.GetRandomWord();
+    }
+}
+```
+- **Migrations** - классы и HostedService для модуля миграций.
+- **Settings** - абстрактные классы настроек (**DbContextSettingsBase**, **DbSettingsBase**, **HangfireTaskSettingsBase**, **MongoSettingsBase**, **RedisSettingsBase**) для наследования и удобного использования и определения настроек, а также модели настроек для модулей (содержат четкие настройки какого-либо модуля). Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле **appsettings.json**.
+```CSharp
+/// <summary>
+/// Модель настроек Health Checks из конфига appsettings.
+/// </summary>
+[AutoRegisterConfigSettings]
+[ConfigSettingsModule(WebApplicationModules.HealthChecks)]
+public class HealthChecksSettings
+{
+    /// <summary>
+    /// Endpoint Health Checks.
+    /// 
+    /// Пример: /health.
+    /// </summary>
+    public required string Endpoint { get; init; } = "/health";
+
+    /// <summary>
+    /// Включить UI для отслеживание Health Checks.
+    /// 
+    /// Пример: true/false.
+    /// </summary>
+    public bool UIEnable { get; init; } = true;
+
+    /// <summary>
+    /// Полный Url Health Check endpoint'а для запросов из Health Checks UI.
+    /// 
+    /// Пример: http://mydomain:80/health.
+    /// </summary>
+    public string? EndpointFullUrl { get; init; } = "http://localhost:8000/health";
+
+    /// <summary>
+    /// Частота опроса в секундах Health Checks для UI.
+    /// 
+    /// Пример: 10.
+    /// </summary>
+    public int? UIEvaluationTimeInSeconds { get; init; } = 5;
+
+    /// <summary>
+    /// Максимальное кол-во активных (одновременных) запросов на UI Health Checks Api.
+    /// 
+    /// Пример: 2.
+    /// </summary>
+    public int? UIApiMaxActiveRequests { get; init; } = 2;
+}
+```
+```CSharp
+/// <summary>
+/// Настройки мигратора.
+/// </summary>
+[AutoRegisterConfigSettings]
+[ConfigSettingsModule(WebApplicationModules.EFMigrations)]
+public class MigratorSettings
+{
+    /// <summary>
+    /// Флаг, отвечающий за то, нужно ли выключить приложение после выполнения миграций.
+    /// </summary>
+    public bool IsStopApplicationAfterApplyMigrations { get; init; } = false;
+}
+```
+```CSharp
+/// <summary>
+/// Настройки Cors.
+/// </summary>
+[AutoRegisterConfigSettings]
+[ConfigSettingsModule(WebApplicationModules.Cors)]
+public class CorsSettings
+{
+    /// <summary>
+    /// Флаг включения Cors с именованной политикой.
+    ///
+    /// Пример: true/false.
+    /// </summary>
+    public bool EnableCors { get; init; } = true;
+
+    /// <summary>
+    /// Наименование политики Cors.
+    ///
+    /// Пример: AllowAccessFrontendQueries.
+    /// </summary>
+    public string? PolicyName { get; init; } = "AllowAccessFrontendQueries";
+
+    /// <summary>
+    /// Список доменов для политики Cors.
+    ///
+    /// Пример: http://localhost:8082.
+    /// </summary>
+    public string[ ]? AllowedOrigins { get; init; }
+}
+```
 ### **Что делает эта библиотека?**
+Данная библиотека не имеет функциональных особенностей, а просто содержит инвентарь для работы основной библиотеки: [AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#aspnetcoremicroserviceinitializerregistrations).
 
 ### **Основные модули для работы.**
+Перечислены в разделе ["Что делает эта библиотека?"](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0-1)
 
 ### **Примеры использования.**
+Перечислены в разделе ["Что делает эта библиотека?"](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0-1)
 
 ### **Особенности использования.**
+- Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле **appsettings.json**.
+- Атрибуты необходимо использовать в соответствии с добавленными модулями. Одно без другого работать не будет.
 
 ### **Зависимости.**
+[AspNetCore.HealthChecks.UI](https://www.nuget.org/packages/AspNetCore.HealthChecks.UI/) (>= 8.0.2)
+[AspNetCore.HealthChecks.UI.Client](https://www.nuget.org/packages/AspNetCore.HealthChecks.UI.Client/) (>= 8.0.1)
+[AspNetCore.HealthChecks.UI.InMemory.Storage](https://www.nuget.org/packages/AspNetCore.HealthChecks.UI.InMemory.Storage/) (>= 8.0.1)
+[AutoMapper](https://www.nuget.org/packages/AutoMapper/) (>= 13.0.1)
+[Hangfire.AspNetCore](https://www.nuget.org/packages/Hangfire.AspNetCore/) (>= 1.8.15)
+[Hangfire.Core](https://www.nuget.org/packages/Hangfire.Core/) (>= 1.8.15)
+[Hangfire.MemoryStorage](https://www.nuget.org/packages/Hangfire.MemoryStorage/) (>= 1.8.1.1)
+[Hangfire.PostgreSql](https://www.nuget.org/packages/Hangfire.PostgreSql/) (>= 1.20.10)
+[Microsoft.Extensions.Configuration](https://www.nuget.org/packages/Microsoft.Extensions.Configuration/) (>= 9.0.0)
+[Microsoft.Extensions.DependencyInjection](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/) (>= 9.0.0)
+[Microsoft.Extensions.Hosting](https://www.nuget.org/packages/Microsoft.Extensions.Hosting/) (>= 9.0.0)
+[Microsoft.Extensions.Logging](https://www.nuget.org/packages/Microsoft.Extensions.Logging/) (>= 9.0.0)
+[Microsoft.Extensions.Options](https://www.nuget.org/packages/Microsoft.Extensions.Options/) (>= 9.0.0)
+[Microsoft.Extensions.Options.ConfigurationExtensions](https://www.nuget.org/packages/Microsoft.Extensions.Options.ConfigurationExtensions/) (>= 9.0.0)
+[Newtonsoft.Json](https://www.nuget.org/packages/Newtonsoft.Json/) (>= 13.0.3)
+[Serilog.AspNetCore](https://www.nuget.org/packages/Serilog.AspNetCore/) (>= 8.0.3)
+[Serilog.Sinks.SQLite](https://www.nuget.org/packages/Serilog.Sinks.SQLite/) (>= 6.0.0)
+[Swashbuckle.AspNetCore](https://www.nuget.org/packages/Swashbuckle.AspNetCore/) (>= 7.0.0)
 
 ## ***AspNetCoreMicroserviceInitializer.Database***
 
