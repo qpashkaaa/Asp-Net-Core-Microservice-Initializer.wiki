@@ -188,6 +188,23 @@ public enum WebApplicationModules
     RedisDatabase = 14
 }
 ```
+- Новые атрибуты, которые используются для инициализации модулей:
+
+```CSharp
+[AutoRegisterConfigSettingsAttribute] - атрибут для автоматической регистрации настроек конфига в DI для дальнейшего получения их с использованием IOptions.
+
+[AutoRegisterDbContextAttribute] - атрибут для автоматической регистрации контекста БД.
+
+[AutoRegisterHangfireTaskAttribute] - атрибут для регистрации фоновых задач Hangfire.
+
+[AutoRegisterHealthCheckAttribute] - атрибут для автоматической регистрации IHealthCheck.
+
+[AutoRegisterProfileAttribute] - атрибут автоматической регистрации профилей Profile в маппере IMapper.
+
+[AutoRegisterRepositoryAttribute] - атрибут для автоматической регистрации репозиториев в DI.
+
+[AutoRegisterServiceAttribute] - атрибут для автоматической регистрации сервисов в DI.
+```
 
 - Конкретные примеры использования модулей можно посмотреть в проекте [AspNetCoreMicroserviceInitializer.Examples](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/tree/main/AspNetCoreMicroserviceInitializer.Examples). Данный проект делался просто для тестов модулей, поэтому о "красоте кода" в нем я не задумывался. Как будет дописан мой MVP-проект с 3-мя микросервисами, которые используют эту библиотеку, то обновлю документацию и приложу здесь на него ссылку, т.к. там код намного чище и красивей.
 
@@ -493,14 +510,117 @@ services:
     networks:
       - app-network
 ```
-
 ### **Основные модули для работы.**
+- enum WebApplicationModules
+- class WebApplicationFacade
+- enum DockerComposeFileModules
 
 ### **Примеры использования.**
+```CSharp
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        var modules = new List<WebApplicationModules>
+        {
+            WebApplicationModules.Database,
+            WebApplicationModules.Settings,
+            WebApplicationModules.Services,
+            WebApplicationModules.Serilog,
+            WebApplicationModules.HealthChecks
+        };
+
+        var dockerComposeModules = new List<DockerComposeFileModules>
+        {
+            DockerComposeFileModules.Server,
+            DockerComposeFileModules.PostgreSql,
+            DockerComposeFileModules.Adminer
+        };
+
+        var app = new WebApplicationFacade(modules)
+            .InitBaseConfig()
+            .InitBaseDockerComposeFiles(dockerComposeModules)
+            .AddAdditionalModules(builder =>
+            {
+                builder.Services.AddGrpc();
+                builder.Services.AddScoped<ICatsFactRepository, CatsFactRepository>();
+            })
+            .CreateApplication();
+
+        app.MapGrpcServices();
+
+        app.Run();
+    }
+}
+```
+```CSharp
+/// <summary>
+/// Модель настроек контекста БД.
+/// </summary>
+[AutoRegisterConfigSettings]
+public class FactsMicroserviceDbContextSettings : DbContextSettings
+{
+}
+```
+```CSharp
+/// <summary>
+/// Health Check для <see cref="ICatsFactsApiClient"/>.
+/// </summary>
+[AutoRegisterHealthCheck]
+public class CatsFactsApiHealthCheck : IHealthCheck
+{
+    /// <summary>
+    /// Клиент.
+    /// </summary>
+    private readonly ICatsFactsApiClient _catsFactsApiClient;
+
+    public CatsFactsApiHealthCheck(
+        ICatsFactsApiClient catsFactsApiClient)
+    {
+        _catsFactsApiClient = catsFactsApiClient;
+    }
+
+    /// <summary>
+    /// Асинхронный метод проверки.
+    /// </summary>
+    /// <param name="context">Контекст проверки работоспособности.</param>
+    /// <param name="cancellationToken">Токен отмены.</param>
+    /// <returns>Результат проверки работоспособности.</returns>
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    { 
+        if (await _catsFactsApiClient.Ping())
+        {
+            return HealthCheckResult.Healthy();
+        }
+        else
+        {
+            return HealthCheckResult.Unhealthy();
+        }
+    }
+}
+```
+```CSharp
+/// <summary>
+/// Сервис для взаимодействия с Cats Facts Api.
+/// </summary>
+[AutoRegisterService(ServiceLifetime.Transient, typeof(ICatsFactsApiClient))]
+public class CatsFactsApiClient : ICatsFactsApiClient
+{
+    // Implementation
+}
+```
 
 ### **Особенности использования.**
+- Метод .InitBaseConfig() инициализирует Json Configuration в момент запуска приложения. Так что, если вы хотите, чтобы Ваша конфигурация была автоматически проинициализирована, нужно: 1) Запустить приложение. 2) Выключить его. 3) Заполнить конфигурацию, после инициализации. 4) Запустить приложение снова.
+- Метод .InitBaseDockerComposeFiles() создает файлы при каждом запуске приложения, так что после первого использования стоит вынести эти файлы из ***{your-project-path}\bin\Debug\net8.0\DockerTemplates*** в то место, где они не могут быть изменены автоматически.
+- Некоторые модули имеют зависимости друг от друга и если, к примеру, вы добавите ***WebApplicationModule.EFMigrations*** и не добавите модуль ***WebApplicationModule.SqlDatabase*** и ***WebApplicationModule.Settings***, они будут добавлены автоматически (внутренняя логика библиотеки, для того, чтобы избежать возможные ошибки).
+- Модуль ***WebApplicationModules.Swagger*** работает только при сборке в Debug.
+- Модули сортируются в ***WebApplicationFacade***, поэтому порядок их добавления не важен.
+- Логика добавления модулей в ***IServiceCollection*** скрыта за рамками ***WebApplicationFacade*** и ее нельзя изменить снаружи.
 
 ### **Зависимости.**
+- [AspNetCoreMicroserviceInitializer.TradingDesk](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.TradingDesk/)
+- [AspNetCoreMicroserviceInitializer.Database](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.Database/)
 
 ## ***AspNetCoreMicroserviceInitializer.TradingDesk***
 
