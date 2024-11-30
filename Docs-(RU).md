@@ -823,13 +823,513 @@ public class CorsSettings
 - [Swashbuckle.AspNetCore](https://www.nuget.org/packages/Swashbuckle.AspNetCore/) (>= 7.0.0)
 
 ## ***AspNetCoreMicroserviceInitializer.Database***
-
+Эта библиотека содержит инвентарь для [AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#aspnetcoremicroserviceinitializerregistrations), который нужен для взаимодействия с базами данных. В ней описаны базовые репозитории, от которых можно наследоваться и использовать методы базового репозитория в репозиториях своих проектов.
 ### **Что делает эта библиотека?**
+- Содержит интерфейсы сущностей.
+```CSharp
+public interface IEntity
+{
+    /// <summary>
+    /// Дата создания сущности.
+    /// </summary>
+    DateTime CreationDate { get; set; }
+
+    /// <summary>
+    /// Дата последнего обновления сущности.
+    /// </summary>
+    DateTime LastUpdateDate { get; set; }
+
+    /// <summary>
+    /// Флаг показывающий, удалена ли сущность.
+    /// </summary>
+    bool IsDeleted { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Интерфейс базовой Sql сущности.
+/// </summary>
+/// <typeparam name="TId">Тип Id.</typeparam>
+public interface ISqlEntity<TId> : IEntity
+    where TId : struct
+{
+    /// <summary>
+    /// Идентификатор.
+    /// </summary>
+    TId Id { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Интерфейс базовой сущности Redis.
+/// </summary>
+public interface IRedisEntity
+{
+    /// <summary>
+    /// Ключ.
+    /// </summary>
+    string Key { get; set; }
+
+    /// <summary>
+    /// Значение в формате строки или Json.
+    /// </summary>
+    string Value { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Интерфейс базовой MongoDb сущности.
+/// </summary>
+public interface IMongoEntity : IEntity
+{
+    /// <summary>
+    /// Идентификатор.
+    /// </summary>
+    [BsonId]
+    ObjectId Id { get; set; }
+}
+```
+- Содержит интерфейсы репозиториев.
+```CSharp
+/// <summary>
+/// Интерфейс репозитория для чтения данных из Redis.
+/// </summary>
+/// <typeparam name="TEntity">Тип сущности.</typeparam>
+public interface IRedisReadRepository<TEntity>
+    where TEntity : IRedisEntity
+{
+    /// <summary>
+    /// Получить записи по ключам.
+    /// </summary>
+    /// <param name="keys">Массив ключей типа <see cref="IEnumerable{string}"/>.</param>
+    /// <returns>Коллекцию типа <see cref="IEnumerable{TEntity}"/>.</returns>
+    Task<IEnumerable<TEntity>> GetByKeysAsync(
+        IEnumerable<string> keys,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Получить запись по ключу.
+    /// </summary>
+    /// <param name="key">Ключ.</param>
+    /// <returns>Модель типа <see cref="TEntity"/>, <see langword="null"/> если не найдена.</returns>
+    Task<TEntity?> GetByKeyAsync(
+        string key,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Проверить существование элемента.
+    /// </summary>
+    /// <param name="key">Ключ.</param>
+    /// <returns><see langword="true"/> если элемент существует, <see langword="false"/> если элемент не существует.</returns>
+    Task<bool> IsExistsAsync(
+        string key,
+        CancellationToken cancellationToken = default);
+}
+```
+```CSharp
+/// <summary>
+/// Интерфейс репозитория записи данных в MongoDb.
+/// </summary>
+/// <typeparam name="TEntity">Тип сущности.</typeparam>
+public interface IMongoWriteRepository<TEntity>
+    where TEntity : IMongoEntity
+{
+    /// <summary>
+    /// Метод вставки записи в таблицу.
+    /// </summary>
+    /// <param name="entity">Сущность типа <see cref="TEntity"/>.</param>
+    Task InsertAsync(
+        TEntity entity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Метод вставки нескольких записей в таблицу.
+    /// </summary>
+    /// <param name="entities">Массив сущностей типа <see cref="IEnumerable{TEntity}"/>.</param>
+    Task InsertBatchAsync(
+        IEnumerable<TEntity> entities,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Обновить запись в таблице.
+    /// </summary>
+    /// <param name="entity">Сущность типа <see cref="TEntity"/>.</param>
+    Task UpdateAsync(
+        TEntity entity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Метод обновления несколких записей в таблице.
+    /// </summary>
+    /// <param name="entities">Массив значений типа <see cref="IEnumerable{TEntity}"/>.</param>
+    Task UpdateBatchAsync(
+        IEnumerable<TEntity> entities,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Метод удаления записи по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор.</param>
+    Task DeleteByIdAsync(
+        ObjectId id,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Метод удаления записей по их идентификаторам.
+    /// </summary>
+    /// <param name="ids">Массив идентификаторов типа <see cref="IEnumerable{ObjectId}"/>.</param>
+    /// <returns>Количество успешно удаленных записей.</returns>
+    Task DeleteByIdsAsync(
+        IEnumerable<ObjectId> ids,
+        CancellationToken cancellationToken = default);
+}
+```
+```CSharp
+/// <summary>
+/// Базовый интерфейс репозитория MongoDb.
+/// </summary>
+public interface IMongoRepository<TEntity> :
+    IMongoReadRepository<TEntity>,
+    IMongoWriteRepository<TEntity>
+    where TEntity : IMongoEntity
+{
+}
+```
+```CSharp
+/// <summary>
+/// Интерфейс базового репозитория Redis.
+/// </summary>
+public interface IRedisRepository<TEntity> : 
+    IRedisReadRepository<TEntity>, 
+    IRedisWriteRepository<TEntity>
+    where TEntity : IRedisEntity
+{
+}
+```
+```CSharp
+/// <summary>
+/// Интерфейс базового репозитория.
+/// </summary>
+/// <typeparam name="TEntity">Тип сущности.</typeparam>
+public interface ISqlRepository<TEntity> :
+    ISqlReadRepository<TEntity>,
+    ISqlWriteRepository<TEntity>
+    where TEntity : ISqlEntity<long>
+{
+}
+```
+
+- Содержит базовые абстрактные классы репозиториев.
+```CSharp
+/// <summary>
+/// Абстрактный класс базового MongoDb репозитория.
+/// </summary>
+public abstract class MongoRepositoryBase<TEntity> : IMongoRepository<TEntity>
+    where TEntity : class, IMongoEntity
+{
+    /// <summary>
+    /// Клиент для рабооты с MongoDb.
+    /// </summary>
+    protected readonly IMongoClient _client;
+
+    /// <summary>
+    /// База данных для рабооты с MongoDb.
+    /// </summary>
+    protected readonly IMongoDatabase _database;
+
+    /// <summary>
+    /// Коллекция MongoDb.
+    /// </summary>
+    protected readonly IMongoCollection<TEntity> _collection;
+
+    /// <summary>
+    /// Конструктор <see cref="MongoRepositoryBase{TEntity}"/>.
+    /// </summary>
+    /// <param name="clientFactory">Фабрика для получения клиента MongoDb.</param>
+    /// <param name="connectionString">Строка подключения к базе данных.</param>
+    /// <param name="databaseName">Имя базы данных.</param>
+    protected MongoRepositoryBase(
+        IMongoClientFactory clientFactory, 
+        string connectionString,
+        string databaseName)
+    {
+        _client = clientFactory.GetClientByConnectionString(connectionString);
+        _database = _client.GetDatabase(databaseName);
+
+        var collectionName = MongoCollectionNameResolver.GetCollectionName<TEntity>();
+        _collection = _database.GetCollection<TEntity>(collectionName);
+    }
+
+
+    // Implementation
+}
+```
+```CSharp
+/// <summary>
+/// Абстрактный класс базового Redis репозитория.
+/// </summary>
+public abstract class RedisRepositoryBase<TEntity> : IRedisRepository<TEntity>
+    where TEntity : class, IRedisEntity, new()
+{
+    /// <summary>
+    /// База данных.
+    /// </summary>
+    protected readonly IDatabase _database;
+
+    /// <summary>
+    /// Префикс ключа для унификации.
+    /// </summary>
+    protected readonly string _keyPrefix;
+
+    /// <summary>
+    /// Модель для подключения к БД Redis.
+    /// </summary>
+    protected readonly IConnectionMultiplexer _multiplexer;
+
+    /// <summary>
+    /// Конструктор репозитория.
+    /// </summary>
+    /// <param name="clientFactory">Фабрика для получения клиента Redis.</param>
+    /// <param name="connectionString">Строка подключения.</param>
+    /// <param name="keyPrefix">Префикс ключа для унификации.</param>
+    protected RedisRepositoryBase(
+        IRedisClientFactory clientFactory,
+        string connectionString,
+        string keyPrefix)
+    {
+        _multiplexer = clientFactory.GetClientByConnectionString(connectionString);
+        _database = _multiplexer.GetDatabase();
+        _keyPrefix = keyPrefix;
+    }
+
+    //Implementation
+}
+```
+```CSharp
+/// <summary>
+/// Абстрактный класс базового Sql репозитория.
+/// </summary>
+public abstract class SqlRepositoryBase<TEntity> : ISqlRepository<TEntity>
+    where TEntity : class, ISqlEntity<long>
+{
+    /// <summary>
+    /// Контекст БД.
+    /// </summary>
+    protected readonly DbContext _dbContext;
+
+    /// <summary>
+    /// Конструктор <see cref="SqlRepositoryBase{TEntity}"/>.
+    /// </summary>
+    /// <param name="dbContext">Контекст БД.</param>
+    protected SqlRepositoryBase(DbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    // Implementation
+}
+```
+- Содержит атрибуты для сущностей.
+```CSharp
+/// <summary>
+/// Атрибут для указания имени коллекции в строчном формате.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public class MongoCollectionAttribute : Attribute
+{
+    /// <summary>
+    /// Имя коллекции.
+    /// </summary>
+    public string CollectionName { get; }
+
+    /// <summary>
+    /// Конструктор атрибута.
+    /// </summary>
+    /// <param name="collectionName">Имя коллекции.</param>
+    public MongoCollectionAttribute(string collectionName)
+    {
+        CollectionName = collectionName;
+    }
+}
+```
+- Содержит сервисы для внутреннего использования, но они с модификатором public: **MongoClientWithConnectionString**, **RedisClientWithConnectionString**, **MongoClientFactory**, **RedisClientFactory**.
 
 ### **Основные модули для работы.**
+- Entities interfaces.
+- Repositories interfaces.
+- Abstract repositories classes.
+- Attributes.
 
 ### **Примеры использования.**
+```CSharp
+/// <summary>
+/// Внутренняя модель факта для сохранения в БД.
+/// </summary>
+public class CatsFact : IEntity<long>
+{
+    /// <summary>
+    /// Идентификатор модели.
+    /// </summary>
+    public long Id { get; set; }
+
+    /// <summary>
+    /// Текст факта.
+    /// </summary>
+    public required string Text { get; set; }
+
+    /// <summary>
+    /// Дата создания модели.
+    /// </summary>
+    public DateTime CreationDate { get; set ; }
+
+    /// <summary>
+    /// Флаг, удалена ли модель.
+    /// </summary>
+    public bool IsDeleted { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Репозиторий для работы с <see cref="CatsFact"/>.
+/// </summary>
+[AutoRegisterRepository]
+public class CatsFactRepository : 
+    RepositoryBase<CatsFact>, 
+    ICatsFactRepository
+{
+    /// <summary>
+    /// Контекст БД.
+    /// </summary>
+    private readonly FactsMicroserviceDbContext _microserviceDbContext;
+
+    public CatsFactRepository(FactsMicroserviceDbContext dbContext) : base(dbContext)
+    {
+        _microserviceDbContext = dbContext;
+    }
+
+    /// <summary>
+    /// Метод удаления записи по идентификатору.
+    /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    public override async Task DeleteByIdAsync(long id)
+    {
+        var model = await GetByIdAsync(id);
+
+        if (model is null)
+        {
+            throw new Exception("Couldn't get the model by ID to delete.");
+        }
+
+        model.IsDeleted = true;
+
+        await UpdateAsync(model);
+    }
+
+    /// <summary>
+    /// Метод получения количества записей в таблице.
+    /// </summary>
+    /// <returns>Количество записей в таблице.</returns>
+    public async Task<int> GetCountAsync()
+    {
+        return await _microserviceDbContext.Facts.CountAsync();
+    }
+}
+```
+```CSharp
+[MongoCollection("TestCollection")]
+public class DummyMongoDbEntity : IMongoEntity
+{
+    [BsonId]
+    public ObjectId Id { get; set; }
+    public DateTime CreationDate { get; set; }
+    public DateTime LastUpdateDate { get; set; }
+    public bool IsDeleted { get; set; }
+}
+```
+```CSharp
+[AutoRegisterRepository(interfaceType: typeof(IMongoRepository<DummyMongoDbEntity>))]
+public class DummyFirstMongoDbRepository : MongoRepositoryBase<DummyMongoDbEntity>
+{
+    public DummyFirstMongoDbRepository(IMongoClientFactory factory, IOptions<DummyFirstMongoSettings> settings) 
+        : base(factory, settings.Value.ConnectionString, settings.Value.DatabaseName)
+    {
+    }
+}
+```
+```CSharp
+[AutoRegisterRepository]
+public class DummyRedisSecondRepository : RedisRepositoryBase<DummyRedisEntity>
+{
+    public DummyRedisSecondRepository(IRedisClientFactory factory, IOptions<DummyRedisSecondSettings> settings) 
+        : base(factory, settings.Value.ConnectionString, "test_repository_redis_second")
+    {
+    }
+}
+```
+```CSharp
+[AutoRegisterRepository(interfaceType: typeof(ISqlRepository<DummyModel>))]
+public class DummyRepository : SqlRepositoryBase<DummyModel>
+{
+    public DummyRepository(DummyDbContext dbContext) : base(dbContext)
+    {
+    }
+}
+```
+```
+public class DatabaseController : ControllerBase
+{
+    private readonly ISqlRepository<DummyModel> _dummyRepository;
+    
+    // Implementation.
+}
+```
 
 ### **Особенности использования.**
+- Если при инициализации **[WebApplicationFacade](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0)** Вы используете WebApplicationModules.MongoDatabase или WebApplicationModules.RedisDatabase, то сервисы IRedisClientFactory и IMongoClientFactory автоматически зарегистрируются в контейнере DI и Вам не нужно будет их как-то дополнительно регистрировать, достаточно будет просто передать в конструктор репозитория. Если же вы не используете **WebApplicationFacade**, то Вам самостоятельно нужно будет зарегистрировать эти сервисы в DI.
+```CSharp
+services.AddSingleton<IMongoClientWithConnectionString>(sp =>
+{
+    return new MongoClientWithConnectionString(mongoSettings.ConnectionString);
+});
+
+services.AddTransient<IMongoClientFactory, MongoClientFactory>();
+```
+```CSharp
+services.AddSingleton<IRedisClientWithConnectionString>(sp =>
+{
+    return new RedisClientWithConnectionString(redisSettings.ConnectionString);
+});
+
+services.AddTransient<IRedisClientFactory, RedisClientFactory>();
+```
+- Для автоматической регистрации IMongoClientFactory и IRedisClientFactory необходимо следовать инструкциям у **[WebApplicationModules](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F)** на соответствующих модулях.
+```CSharp
+/// <summary>
+    /// Модуль базы данных MongoDb.
+    /// 
+    /// Для корректной работы модуля необходимо:
+    /// 1. Создать модели репозиториев, унаследованных от MongoRepositoryBase.cs
+    /// 2. Создать модели настроек для каждого репозитория. Модели необходимо унаследовать от <see cref="MongoSettingsBase"/> и присвоить им атрибут <see cref="AutoRegisterConfigSettingsAttribute"/>.
+    /// 3. Создать автоматически или заполнить вручную модели настроек MongoDb в файле appsettings.json.
+    /// </summary>
+    MongoDatabase = 13,
+
+    /// <summary>
+    /// Модуль базы данных Redis.
+    ///
+    /// 1. Создать модели репозиториев, унаследованных от RedisRepositoryBase.cs
+    /// 2. Создать модели настроек для каждого репозитория. Модели необходимо унаследовать от <see cref="RedisSettingsBase"/> и присвоить им атрибут <see cref="AutoRegisterConfigSettingsAttribute"/>.
+    /// 3. Создать автоматически или заполнить вручную модели настроек Redis в файле appsettings.json.
+    /// </summary>
+    RedisDatabase = 14
+```
+- Фабричный метод у репозиториев используется для тех случаев, когда в рамках одного микросервиса нужно подключаться к разным базам одного типа. К примеру к 2-ум MongoDB, которые расположены по разным Url'ам. В таком случае нужно создать соответствующее количество настроек, унаследовать их от **RedisSettingsBase** или **MongoSettingsBase** и следовать инструкциям из прошлого пункта.
+- Коллекция в MongoDb будет называться также, как и класс сущности IMongoEntity, если на ней не используется атрибут MongoCollectionAttribute.
 
 ### **Зависимости.**
+- Microsoft.EntityFrameworkCore
+- Microsoft.EntityFrameworkCore.Design
+- Microsoft.EntityFrameworkCore.Relational
+- Microsoft.EntityFrameworkCore.Tools
+- MongoDB.Driver
+- StackExchange.Redis
