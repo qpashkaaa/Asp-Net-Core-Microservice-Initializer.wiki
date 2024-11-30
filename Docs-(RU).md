@@ -1275,7 +1275,7 @@ public class DummyRepository : SqlRepositoryBase<DummyModel>
     }
 }
 ```
-```
+```CSharp
 public class DatabaseController : ControllerBase
 {
     private readonly ISqlRepository<DummyModel> _dummyRepository;
