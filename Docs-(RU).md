@@ -510,12 +510,12 @@ services:
     networks:
       - app-network
 ```
-### **Основные модули для работы.**
+### **Основные модули для работы**
 - enum WebApplicationModules
 - class WebApplicationFacade
 - enum DockerComposeFileModules
 
-### **Примеры использования.**
+### **Примеры использования**
 ```CSharp
 public class Program
 {
@@ -610,7 +610,7 @@ public class CatsFactsApiClient : ICatsFactsApiClient
 }
 ```
 
-### **Особенности использования.**
+### **Особенности использования**
 - Метод `.InitBaseConfig()` инициализирует Json Configuration в момент запуска приложения. Так что, если вы хотите, чтобы Ваша конфигурация была автоматически проинициализирована, нужно: 1) Запустить приложение. 2) Выключить его. 3) Заполнить конфигурацию, после инициализации. 4) Запустить приложение снова.
 - Метод `.InitBaseDockerComposeFiles()` создает файлы при каждом запуске приложения, так что после первого использования стоит вынести эти файлы из `{your-project-path}\bin\Debug\net8.0\DockerTemplates` в то место, где они не могут быть изменены автоматически.
 - Некоторые модули имеют зависимости друг от друга и если, к примеру, вы добавите `WebApplicationModule.EFMigrations` и не добавите модуль `WebApplicationModule.SqlDatabase` и `WebApplicationModule.Settings`, они будут добавлены автоматически (внутренняя логика библиотеки, для того, чтобы избежать возможные ошибки).
@@ -618,7 +618,7 @@ public class CatsFactsApiClient : ICatsFactsApiClient
 - Модули сортируются в `WebApplicationFacade`, поэтому порядок их добавления не важен.
 - Логика добавления модулей в `IServiceCollection` скрыта за рамками `WebApplicationFacade` и ее нельзя изменить снаружи.
 
-### **Зависимости.**
+### **Зависимости**
 - [AspNetCoreMicroserviceInitializer.TradingDesk](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.TradingDesk/)
 - [AspNetCoreMicroserviceInitializer.Database](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.Database/)
 
@@ -792,17 +792,17 @@ public class CorsSettings
 ### **Что делает эта библиотека?**
 Данная библиотека не имеет функциональных особенностей, а просто содержит инвентарь для работы основной библиотеки: [AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#aspnetcoremicroserviceinitializerregistrations).
 
-### **Основные модули для работы.**
+### **Основные модули для работы**
 Перечислены в разделе ["Что делает эта библиотека?"](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0-1)
 
-### **Примеры использования.**
+### **Примеры использования**
 Перечислены в разделе ["Что делает эта библиотека?"](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0-1)
 
-### **Особенности использования.**
+### **Особенности использования**
 - Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле `appsettings.json`.
 - Атрибуты необходимо использовать в соответствии с добавленными модулями. Одно без другого работать не будет.
 
-### **Зависимости.**
+### **Зависимости**
 - [AspNetCore.HealthChecks.UI](https://www.nuget.org/packages/AspNetCore.HealthChecks.UI/) (>= 8.0.2)
 - [AspNetCore.HealthChecks.UI.Client](https://www.nuget.org/packages/AspNetCore.HealthChecks.UI.Client/) (>= 8.0.1)
 - [AspNetCore.HealthChecks.UI.InMemory.Storage](https://www.nuget.org/packages/AspNetCore.HealthChecks.UI.InMemory.Storage/) (>= 8.0.1)
@@ -1154,13 +1154,13 @@ public class MongoCollectionAttribute : Attribute
 ```
 - Содержит сервисы для внутреннего использования, но они с модификатором public: `MongoClientWithConnectionString`, `RedisClientWithConnectionString`, `MongoClientFactory`, `RedisClientFactory`.
 
-### **Основные модули для работы.**
+### **Основные модули для работы**
 - Entities interfaces.
 - Repositories interfaces.
 - Abstract repositories classes.
 - Attributes.
 
-### **Примеры использования.**
+### **Примеры использования**
 ```CSharp
 /// <summary>
 /// Внутренняя модель факта для сохранения в БД.
@@ -1284,7 +1284,7 @@ public class DatabaseController : ControllerBase
 }
 ```
 
-### **Особенности использования.**
+### **Особенности использования**
 - Если при инициализации **[WebApplicationFacade](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0)** Вы используете `WebApplicationModules.MongoDatabase` или `WebApplicationModules.RedisDatabase`, то сервисы `IRedisClientFactory` и `IMongoClientFactory` автоматически зарегистрируются в контейнере DI и Вам не нужно будет их как-то дополнительно регистрировать, достаточно будет просто передать в конструктор репозитория. Если же вы не используете `WebApplicationFacade`, то Вам самостоятельно нужно будет зарегистрировать эти сервисы в DI.
 ```CSharp
 services.AddSingleton<IMongoClientWithConnectionString>(sp =>
@@ -1328,7 +1328,7 @@ services.AddTransient<IRedisClientFactory, RedisClientFactory>();
   2. Следовать инструкциям из прошлого пункта.
 - Коллекция в MongoDb будет называться также, как и класс сущности `IMongoEntity`, если на ней не используется атрибут `MongoCollectionAttribute`.
 
-### **Зависимости.**
+### **Зависимости**
 - Microsoft.EntityFrameworkCore
 - Microsoft.EntityFrameworkCore.Design
 - Microsoft.EntityFrameworkCore.Relational
