@@ -1346,10 +1346,8 @@ app.Run();
 ```
 - Collections in MongoDB will be named after the `IMongoEntity` class unless the `MongoCollectionAttribute` is applied to override the default name.
 
-### **Dependencies.**
-- Microsoft.EntityFrameworkCore
-- Microsoft.EntityFrameworkCore.Design
-- Microsoft.EntityFrameworkCore.Relational
-- Microsoft.EntityFrameworkCore.Tools
-- MongoDB.Driver
-- StackExchange.Redis
+### **Dependencies**
+- [Microsoft.EntityFrameworkCore](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/) (>= 9.0.0)
+- [Microsoft.EntityFrameworkCore.Relational](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/) (>= 9.0.0)
+- [MongoDB.Driver](https://www.nuget.org/packages/MongoDB.Driver/) (>= 3.0.0)
+- [StackExchange.Redis](https://www.nuget.org/packages/StackExchange.Redis/) (>= 2.8.22)
