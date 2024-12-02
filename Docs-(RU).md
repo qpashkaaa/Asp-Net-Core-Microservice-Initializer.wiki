@@ -1,8 +1,8 @@
-# **Вводная информация.**
-- Для быстрого разворачивания микросервиса, можно воспользоваться моим проектом для инициализации ***.NET 8 Web Api Onion Architecture Microservice***: [NET8-Onion-Architecture-Microservice-Template](https://github.com/qpashkaaa/NET8-Onion-Architecture-Microservice-Template).
+# **Вводная информация**
+- Для быстрого разворачивания микросервиса, можно воспользоваться моим проектом для инициализации `.NET 8 Web Api Onion Architecture Microservice`: [NET8-Onion-Architecture-Microservice-Template](https://github.com/qpashkaaa/NET8-Onion-Architecture-Microservice-Template).
 - Для удобного использования советую сразу в проект устанавливать все 3 библиотеки, т.к. каждая из них может пригодиться в той или иной степени.
-- Перед добавлением библиотек советую удалить автоматически добавляемый NuGet *"Swashbuckle.AspNetCore"* в проекте *"ASP .NET 8 Web API"*, т.к. данный NuGet пакет содержится в *"AspNetCoreMicroserviceInitializer.TradingDesk"*.
-- Для настройки микросервиса (его серверной части) и добавления модулей из библиотеки используется новый класс - ***WebApplicationFacade***, который служит "оберткой" для ***WebApplication*** и ***WebApplicationBuilder*** и позволяет гибко настроить желаемые модули.
+- Перед добавлением библиотек советую удалить автоматически добавляемый NuGet `Swashbuckle.AspNetCore` в проекте `ASP .NET 8 Web API`, т.к. данный NuGet пакет содержится в `AspNetCoreMicroserviceInitializer.TradingDesk`.
+- Для настройки микросервиса (его серверной части) и добавления модулей из библиотеки используется новый класс - `WebApplicationFacade`, который служит "оберткой" для `WebApplication` и `WebApplicationBuilder` и позволяет гибко настроить желаемые модули.
 ```CSharp
 public class Program
 {
@@ -211,8 +211,8 @@ public enum WebApplicationModules
 ## ***AspNetCoreMicroserviceInitializer.Registrations***
 
 ### **Что делает эта библиотека?**
-Эта библиотека добавляет в Ваш проект класс ***WebApplicationFacade***. Он расширяет возможности стандартного ***WebApplicationBuilder***, добавляя новый функционал, такой как:
-- Добавление любого модуля из ***WebApplicationModules (enum, который описан в самом начале)***, который производит автоматическую регистрацию какого-либо элемента.
+Эта библиотека добавляет в Ваш проект класс `WebApplicationFacade`. Он расширяет возможности стандартного `WebApplicationBuilder`, добавляя новый функционал, такой как:
+- Добавление любого модуля из `WebApplicationModules (enum, который описан в самом начале)`, который производит автоматическую регистрацию какого-либо элемента.
 
 ```CSharp
 var modules = new List<WebApplicationModules>
@@ -229,7 +229,7 @@ var app = new WebApplicationFacade(modules)
 
 app.Run();
 ```
-- Добавление дополнительной конфигурации к WebApplicationBuilder, с помощью использования метода .AddAdditionalModules().
+- Добавление дополнительной конфигурации к `WebApplicationBuilder`, с помощью использования метода `.AddAdditionalModules()`.
 
 ```CSharp
 var app = new WebApplicationFacade(modules)
@@ -241,7 +241,7 @@ var app = new WebApplicationFacade(modules)
     .CreateApplication();
 ```
 
-- Добавление дополнительной конфигурации Serilog, если используется данный модуль с помощью метода .AddAdditionalSerilogConfiguration().
+- Добавление дополнительной конфигурации `Serilog`, если используется данный модуль с помощью метода `.AddAdditionalSerilogConfiguration()`.
 
 ```CSharp
 var app = new WebApplicationFacade(modules)
@@ -253,10 +253,10 @@ var app = new WebApplicationFacade(modules)
     .CreateApplication();
 ```
 
-- Инициализация базового конфига appsettings.json с помощью метода .InitBaseConfig(). При использовании данного метода, в конфиг добавятся секции моделей настроек со значениями по умолчанию, если этой секции не существует. У моделей настроек должен быть атрибут <see cref="AutoRegisterConfigSettingsAttribute"/>.
-> По умолчанию используется путь до appsetting.json, но если Ваша конфигурация находится в другом файле, вы можете изменить путь, передав его в параметр метода. Путь должен быть либо абсолютным, либо относительным от исполняемого файла (*{your-project-path}\bin\Debug\net8.0*).
+- Инициализация базового конфига `appsettings.json` с помощью метода `.InitBaseConfig()`. При использовании данного метода, в конфиг добавятся секции моделей настроек со значениями по умолчанию, если этой секции не существует. У моделей настроек должен быть атрибут `<see cref="AutoRegisterConfigSettingsAttribute"/>`.
+> По умолчанию используется путь до `appsetting.json`, но если Ваша конфигурация находится в другом файле, вы можете изменить путь, передав его в параметр метода. Путь должен быть либо абсолютным, либо относительным от исполняемого файла (`*{your-project-path}\bin\Debug\net8.0*`).
 
-> ВАЖНО! Не используйте этот метод при разворачивании приложения внутри Docker. Предполагается, что сначала поучаются файлы, настраиваются и после уже контейнер разворачивается в Docker, а там не требуется использование этого метода, т.к. все уже должно быть настроено.
+> ВАЖНО! Не используйте этот метод при разворачивании приложения внутри Docker. Предполагается, что сначала поучаются файлы, настраиваются и после уже контейнер разворачивается в `Docker`, а там не требуется использование этого метода, т.к. все уже должно быть настроено.
 
 ```CSharp
 var app = new WebApplicationFacade(modules)
@@ -306,12 +306,12 @@ public class CatsFactsApiSettings
 }
 ```
 
-- Инициализация стандартных файлов docker-compose с помощью метода .InitBaseDockerComposeFiles().
+- Инициализация стандартных файлов `docker-compose` с помощью метода `.InitBaseDockerComposeFiles()`.
 > Данный метод инициализирует файлы: 
->- develop.env - файл конфигурации для Docker. Инициализируется с помощью конфига appsettings.json. Метод переносит все json объекты из файла appsettings.json и записывает их в виде конфигурации, воспринимаемой Docker.
->- docker-compose.yml - файл конфигурации docker-compose. Добавляет шаблонные блоки для инициализации нужных сервисов в docker-compose.
+>- `develop.env` - файл конфигурации для `Docker`. Инициализируется с помощью конфига `appsettings.json`. Метод переносит все json объекты из файла `appsettings.json` и записывает их в виде конфигурации, воспринимаемой Docker.
+>- `docker-compose.yml` - файл конфигурации `docker-compose`. Добавляет шаблонные блоки для инициализации нужных сервисов в `docker-compose`.
 
-> Созданные файлы, после запуска приложения сохраняются рядом с исполняемым файлом: *{your-project-path}\bin\Debug\net8.0\DockerTemplates*. После запуска приложения, можно скопировать сформированные файлы в удобное место.
+> Созданные файлы, после запуска приложения сохраняются рядом с исполняемым файлом: `{your-project-path}\bin\Debug\net8.0\DockerTemplates`. После запуска приложения, можно скопировать сформированные файлы в удобное место.
 
 ```CSharp
 var dockerComposeModules = new List<DockerComposeFileModules>
@@ -611,12 +611,12 @@ public class CatsFactsApiClient : ICatsFactsApiClient
 ```
 
 ### **Особенности использования.**
-- Метод .InitBaseConfig() инициализирует Json Configuration в момент запуска приложения. Так что, если вы хотите, чтобы Ваша конфигурация была автоматически проинициализирована, нужно: 1) Запустить приложение. 2) Выключить его. 3) Заполнить конфигурацию, после инициализации. 4) Запустить приложение снова.
-- Метод .InitBaseDockerComposeFiles() создает файлы при каждом запуске приложения, так что после первого использования стоит вынести эти файлы из ***{your-project-path}\bin\Debug\net8.0\DockerTemplates*** в то место, где они не могут быть изменены автоматически.
-- Некоторые модули имеют зависимости друг от друга и если, к примеру, вы добавите ***WebApplicationModule.EFMigrations*** и не добавите модуль ***WebApplicationModule.SqlDatabase*** и ***WebApplicationModule.Settings***, они будут добавлены автоматически (внутренняя логика библиотеки, для того, чтобы избежать возможные ошибки).
-- Модуль ***WebApplicationModules.Swagger*** работает только при сборке в Debug.
-- Модули сортируются в ***WebApplicationFacade***, поэтому порядок их добавления не важен.
-- Логика добавления модулей в ***IServiceCollection*** скрыта за рамками ***WebApplicationFacade*** и ее нельзя изменить снаружи.
+- Метод `.InitBaseConfig()` инициализирует Json Configuration в момент запуска приложения. Так что, если вы хотите, чтобы Ваша конфигурация была автоматически проинициализирована, нужно: 1) Запустить приложение. 2) Выключить его. 3) Заполнить конфигурацию, после инициализации. 4) Запустить приложение снова.
+- Метод `.InitBaseDockerComposeFiles()` создает файлы при каждом запуске приложения, так что после первого использования стоит вынести эти файлы из `{your-project-path}\bin\Debug\net8.0\DockerTemplates` в то место, где они не могут быть изменены автоматически.
+- Некоторые модули имеют зависимости друг от друга и если, к примеру, вы добавите `WebApplicationModule.EFMigrations` и не добавите модуль `WebApplicationModule.SqlDatabase` и `WebApplicationModule.Settings`, они будут добавлены автоматически (внутренняя логика библиотеки, для того, чтобы избежать возможные ошибки).
+- Модуль `WebApplicationModules.Swagger` работает только при сборке в Debug.
+- Модули сортируются в `WebApplicationFacade`, поэтому порядок их добавления не важен.
+- Логика добавления модулей в `IServiceCollection` скрыта за рамками `WebApplicationFacade` и ее нельзя изменить снаружи.
 
 ### **Зависимости.**
 - [AspNetCoreMicroserviceInitializer.TradingDesk](https://www.nuget.org/packages/AspNetCoreMicroserviceInitializer.TradingDesk/)
@@ -626,8 +626,8 @@ public class CatsFactsApiClient : ICatsFactsApiClient
 Эта библиотека содержит инвентарь для [AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#aspnetcoremicroserviceinitializerregistrations), а именно:
 - **[Атрибуты](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F)**, описанные в начале документации.
 - **Enums**, описанные [в начале](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F) документации и в разделе ["Что делает эта библиотека" у AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0).
-- **Exceptions** - AttributeException, которое выбрасывается в случае ошибки в каком-либо атрибуте.
-- **HangfireFilters** - AllAuthorizationFilter (фильтр для автоматической авторизации всех запросов, при запросе дашборда Hangfire. Заполняется в конфиге appsettings.json).
+- **Exceptions** - `AttributeException`, которое выбрасывается в случае ошибки в каком-либо атрибуте.
+- **HangfireFilters** - `AllAuthorizationFilter` (фильтр для автоматической авторизации всех запросов, при запросе дашборда `Hangfire`. Заполняется в конфиге `appsettings.json`).
 ```Json
   "HangfireDashboardSettings": {
     "EnableCustomAuthorization": true,
@@ -648,8 +648,8 @@ public class AllAuthorizationFilter : IDashboardAuthorizationFilter
     public bool Authorize([NotNull] DashboardContext context) => true;
 }
 ```
-- **Helpers** - различные помощники для работы с модулями. Среди них: **DockerComposeFilesHelper**, **AssemblyHelper**, **JsonHelper**.
-- **Interfaces** - **IHangfireBackgroundTask**, **IMigrator** (используется только для внутренней реализации мигратора), **IServiceImplementationFactory{TService}** - интерфейс добавления фабричной функции для создания экземпляра сервиса внутри Dependency Injection контейнера.
+- **Helpers** - различные помощники для работы с модулями. Среди них: `DockerComposeFilesHelper`, `AssemblyHelper`, `JsonHelper`.
+- **Interfaces** - `IHangfireBackgroundTask`, `IMigrator` (используется только для внутренней реализации мигратора), `IServiceImplementationFactory{TService}` - интерфейс добавления фабричной функции для создания экземпляра сервиса внутри Dependency Injection контейнера.
 ```CSharp
 [AutoRegisterHangfireTask(typeof(DateTimeTaskSettings))]
 public class DateTimeTask : IHangfireBackgroundTask
@@ -700,7 +700,7 @@ public class RandowShortWordService : RandomWordService
 }
 ```
 - **Migrations** - классы и HostedService для модуля миграций.
-- **Settings** - абстрактные классы настроек (**DbContextSettingsBase**, **DbSettingsBase**, **HangfireTaskSettingsBase**, **MongoSettingsBase**, **RedisSettingsBase**) для наследования и удобного использования и определения настроек, а также модели настроек для модулей (содержат четкие настройки какого-либо модуля). Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле **appsettings.json**.
+- **Settings** - абстрактные классы настроек (`DbContextSettingsBase`, `DbSettingsBase`, `HangfireTaskSettingsBase`, `MongoSettingsBase`, `RedisSettingsBase`) для наследования и удобного использования и определения настроек, а также модели настроек для модулей (содержат четкие настройки какого-либо модуля). Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле `appsettings.json`.
 ```CSharp
 /// <summary>
 /// Модель настроек Health Checks из конфига appsettings.
@@ -799,7 +799,7 @@ public class CorsSettings
 Перечислены в разделе ["Что делает эта библиотека?"](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0-1)
 
 ### **Особенности использования.**
-- Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле **appsettings.json**.
+- Абстрактные настройки можно расширить по усмотрению, конкретные настройки нужно будет только заполнить в файле `appsettings.json`.
 - Атрибуты необходимо использовать в соответствии с добавленными модулями. Одно без другого работать не будет.
 
 ### **Зависимости.**
@@ -959,7 +959,7 @@ public interface IMongoWriteRepository<TEntity>
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Метод обновления несколких записей в таблице.
+    /// Метод обновления нескольких записей в таблице.
     /// </summary>
     /// <param name="entities">Массив значений типа <see cref="IEnumerable{TEntity}"/>.</param>
     Task UpdateBatchAsync(
@@ -1152,7 +1152,7 @@ public class MongoCollectionAttribute : Attribute
     }
 }
 ```
-- Содержит сервисы для внутреннего использования, но они с модификатором public: **MongoClientWithConnectionString**, **RedisClientWithConnectionString**, **MongoClientFactory**, **RedisClientFactory**.
+- Содержит сервисы для внутреннего использования, но они с модификатором public: `MongoClientWithConnectionString`, `RedisClientWithConnectionString`, `MongoClientFactory`, `RedisClientFactory`.
 
 ### **Основные модули для работы.**
 - Entities interfaces.
@@ -1285,7 +1285,7 @@ public class DatabaseController : ControllerBase
 ```
 
 ### **Особенности использования.**
-- Если при инициализации **[WebApplicationFacade](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0)** Вы используете WebApplicationModules.MongoDatabase или WebApplicationModules.RedisDatabase, то сервисы IRedisClientFactory и IMongoClientFactory автоматически зарегистрируются в контейнере DI и Вам не нужно будет их как-то дополнительно регистрировать, достаточно будет просто передать в конструктор репозитория. Если же вы не используете **WebApplicationFacade**, то Вам самостоятельно нужно будет зарегистрировать эти сервисы в DI.
+- Если при инициализации **[WebApplicationFacade](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0)** Вы используете `WebApplicationModules.MongoDatabase` или `WebApplicationModules.RedisDatabase`, то сервисы `IRedisClientFactory` и `IMongoClientFactory` автоматически зарегистрируются в контейнере DI и Вам не нужно будет их как-то дополнительно регистрировать, достаточно будет просто передать в конструктор репозитория. Если же вы не используете `WebApplicationFacade`, то Вам самостоятельно нужно будет зарегистрировать эти сервисы в DI.
 ```CSharp
 services.AddSingleton<IMongoClientWithConnectionString>(sp =>
 {
@@ -1302,9 +1302,9 @@ services.AddSingleton<IRedisClientWithConnectionString>(sp =>
 
 services.AddTransient<IRedisClientFactory, RedisClientFactory>();
 ```
-- Для автоматической регистрации IMongoClientFactory и IRedisClientFactory необходимо следовать инструкциям у **[WebApplicationModules](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F)** на соответствующих модулях.
+- Для автоматической регистрации `IMongoClientFactory` и `IRedisClientFactory` необходимо следовать инструкциям у **[WebApplicationModules](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F)** на соответствующих модулях.
 ```CSharp
-/// <summary>
+    /// <summary>
     /// Модуль базы данных MongoDb.
     /// 
     /// Для корректной работы модуля необходимо:
@@ -1323,8 +1323,10 @@ services.AddTransient<IRedisClientFactory, RedisClientFactory>();
     /// </summary>
     RedisDatabase = 14
 ```
-- Фабричный метод у репозиториев используется для тех случаев, когда в рамках одного микросервиса нужно подключаться к разным базам одного типа. К примеру к 2-ум MongoDB, которые расположены по разным Url'ам. В таком случае нужно создать соответствующее количество настроек, унаследовать их от **RedisSettingsBase** или **MongoSettingsBase** и следовать инструкциям из прошлого пункта.
-- Коллекция в MongoDb будет называться также, как и класс сущности IMongoEntity, если на ней не используется атрибут MongoCollectionAttribute.
+- Фабричный метод у репозиториев используется для тех случаев, когда в рамках одного микросервиса нужно подключаться к разным базам одного типа. К примеру к 2-ум MongoDB, которые расположены по разным Url'ам. В таком случае нужно создать соответствующее количество настроек, 
+  1. Унаследовать их от `RedisSettingsBase` или `MongoSettingsBase`
+  2. Следовать инструкциям из прошлого пункта.
+- Коллекция в MongoDb будет называться также, как и класс сущности `IMongoEntity`, если на ней не используется атрибут `MongoCollectionAttribute`.
 
 ### **Зависимости.**
 - Microsoft.EntityFrameworkCore
