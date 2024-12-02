@@ -1312,6 +1312,38 @@ services.AddTransient<IRedisClientFactory, RedisClientFactory>();
 - The factory method in repositories is useful when a single microservice needs to connect to multiple databases of the same type, e.g., two MongoDB instances located at different URLs. In such cases:
   1. Create the necessary settings classes inheriting from `RedisSettingsBase` or `MongoSettingsBase`.
   2. Follow the setup instructions for `WebApplicationModules`.
+```CSharp
+[AutoRegisterConfigSettings]
+public class DummyFirstMongoSettings : MongoSettingsBase
+{
+}
+
+[AutoRegisterConfigSettings]
+public class DummySecondMongoSettings : MongoSettingsBase
+{
+}
+```
+```CSharp
+var modulens = new List<WebApplicationModules>
+{
+    WebApplicationModules.MongoDatabase
+};
+
+var app = new WebApplicationFacade(modulens)
+    .CreateApplication();
+
+app.Run();
+```
+```JSON
+"DummyFirstMongoSettings": {
+  "ConnectionString": "mongodb://localhost:27017",
+  "DatabaseName": "TestDatabaseFirst"
+},
+"DummySecondMongoSettings": {
+  "ConnectionString": "mongodb://localhost:27018",
+  "DatabaseName": "TestDabaseSecond"
+}
+```
 - Collections in MongoDB will be named after the `IMongoEntity` class unless the `MongoCollectionAttribute` is applied to override the default name.
 
 ### **Dependencies.**
