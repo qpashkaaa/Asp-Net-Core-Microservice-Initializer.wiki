@@ -1326,6 +1326,38 @@ services.AddTransient<IRedisClientFactory, RedisClientFactory>();
 - Фабричный метод у репозиториев используется для тех случаев, когда в рамках одного микросервиса нужно подключаться к разным базам одного типа. К примеру к 2-ум MongoDB, которые расположены по разным Url'ам. В таком случае нужно создать соответствующее количество настроек, 
   1. Унаследовать их от `RedisSettingsBase` или `MongoSettingsBase`
   2. Следовать инструкциям из прошлого пункта.
+```CSharp
+[AutoRegisterConfigSettings]
+public class DummyFirstMongoSettings : MongoSettingsBase
+{
+}
+
+[AutoRegisterConfigSettings]
+public class DummySecondMongoSettings : MongoSettingsBase
+{
+}
+```
+```CSharp
+var modulens = new List<WebApplicationModules>
+{
+    WebApplicationModules.MongoDatabase
+};
+
+var app = new WebApplicationFacade(modulens)
+    .CreateApplication();
+
+app.Run();
+```
+```JSON
+"DummyFirstMongoSettings": {
+  "ConnectionString": "mongodb://localhost:27017",
+  "DatabaseName": "TestDatabaseFirst"
+},
+"DummySecondMongoSettings": {
+  "ConnectionString": "mongodb://localhost:27018",
+  "DatabaseName": "TestDabaseSecond"
+}
+```
 - Коллекция в MongoDb будет называться также, как и класс сущности `IMongoEntity`, если на ней не используется атрибут `MongoCollectionAttribute`.
 
 ### **Зависимости**
