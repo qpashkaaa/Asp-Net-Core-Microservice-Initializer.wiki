@@ -613,10 +613,167 @@ This library provides the inventory for [AspNetCoreMicroserviceInitializer.Regis
 - **Enums** listed [at the beginning](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F) of the documentation and in the ["What does this library do" section for AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D0%B5%D1%82-%D1%8D%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0).
 - **Exceptions** - `AttributeException`, thrown in case of an error in any attribute.
 - **HangfireFilters** - `AllAuthorizationFilter` (a filter for automatically authorizing all requests when accessing the Hangfire dashboard. It is configured in `appsettings.json`).
+```Json
+  "HangfireDashboardSettings": {
+    "EnableCustomAuthorization": true,
+    "FilterName": "AllAuthorizationFilter"
+  }
+```
+```CSharp
+/// <summary>
+/// A filter for automatic authorization of all requests when accessing the <see cref="Hangfire"/> dashboard.
+/// </summary>
+public class AllAuthorizationFilter : IDashboardAuthorizationFilter
+{
+    /// <summary>
+    /// Метод авторизации.
+    /// </summary>
+    /// <param name="context">Контекст дашборда.</param>
+    /// <returns><see langword="true"/> для всех случаев.</returns>
+    public bool Authorize([NotNull] DashboardContext context) => true;
+}
+```
 - **Helpers** - various utilities for working with modules, such as **DockerComposeFilesHelper**, **AssemblyHelper**, **JsonHelper**.
 - **Interfaces** - **IHangfireBackgroundTask**, **IMigrator** (used internally for the migrator implementation), **IServiceImplementationFactory{TService}** - an interface for adding a factory function to create a service instance within the Dependency Injection container.
+```CSharp
+[AutoRegisterHangfireTask(typeof(DateTimeTaskSettings))]
+public class DateTimeTask : IHangfireBackgroundTask
+{
+    private readonly DateTimeService _dateTimeService;
+    private readonly ILogger<DateTimeTask> _logger;
+
+    public DateTimeTask(
+        DateTimeService dateTimeService,
+        ILogger<DateTimeTask> logger)
+    {
+        _dateTimeService = dateTimeService;
+        _logger = logger;
+    }
+
+    public async Task ExecuteAsync()
+    {
+        var currentDateTime = await _dateTimeService.GetDateTimeWithMessageAsync();
+
+        _logger.LogInformation(currentDateTime);
+    }
+}
+```
+```CSharp
+[AutoRegisterService(ServiceLifetime.Singleton, typeof(IRandomWordService))]
+public class RandomWordService : IRandomWordService, IServiceImplementationFactory<RandomWordService>
+{
+    ...
+    /// <summary>
+    /// A factory function,which is added using <see cref="IServiceImplementationFactory{TService}"/> that will be used when registering the service and return <see cref="RandowShortWordService"/>.
+    /// </summary>
+    /// <remarks>
+    /// For a test, you can comment out this line and remove the interface from the class. And you will be able to observe the generation of random words of more than 5 characters.
+    /// </remarks>
+    public Func<IServiceProvider, RandomWordService> ImplementationFactory => (sp) => new RandowShortWordService();
+    ...
+}
+```
+```CSharp
+public class RandowShortWordService : RandomWordService
+{
+    protected override int MaxWordLength => 5;
+
+    public override string GetRandomWord()
+    {
+        return base.GetRandomWord();
+    }
+}
+```
 - **Migrations** - classes and HostedService for the migrations module.
 - **Settings** - abstract base classes for settings (**DbContextSettingsBase**, **DbSettingsBase**, **HangfireTaskSettingsBase**, **MongoSettingsBase**, **RedisSettingsBase**) for convenient usage and definition, as well as specific module settings models (containing precise settings for specific modules). Abstract settings can be extended as needed, while specific settings only need to be populated in the **appsettings.json** file.
+```CSharp
+/// <summary>
+/// Configuration for Health Checks settings from the appsettings file.
+/// </summary>
+[AutoRegisterConfigSettings]
+[ConfigSettingsModule(WebApplicationModules.HealthChecks)]
+public class HealthChecksSettings
+{
+    /// <summary>
+    /// The endpoint for Health Checks.
+    /// 
+    /// Example: /health.
+    /// </summary>
+    public required string Endpoint { get; init; } = "/health";
+
+    /// <summary>
+    /// Enables the Health Checks UI for monitoring.
+    /// 
+    /// Example: true/false.
+    /// </summary>
+    public bool UIEnable { get; init; } = true;
+
+    /// <summary>
+    /// Full URL of the Health Check endpoint for requests from the Health Checks UI.
+    /// 
+    /// Example: http://mydomain:80/health.
+    /// </summary>
+    public string? EndpointFullUrl { get; init; } = "http://localhost:8000/health";
+
+    /// <summary>
+    /// Evaluation frequency in seconds for the Health Checks UI.
+    /// 
+    /// Example: 10.
+    /// </summary>
+    public int? UIEvaluationTimeInSeconds { get; init; } = 5;
+
+    /// <summary>
+    /// Maximum number of concurrent requests to the Health Checks API from the UI.
+    /// 
+    /// Example: 2.
+    /// </summary>
+    public int? UIApiMaxActiveRequests { get; init; } = 2;
+}
+```
+```CSharp
+/// <summary>
+/// Configuration settings for the EF Migrator module.
+/// </summary>
+[AutoRegisterConfigSettings]
+[ConfigSettingsModule(WebApplicationModules.EFMigrations)]
+public class MigratorSettings
+{
+    /// <summary>
+    /// Flag indicating whether the application should stop after applying migrations.
+    /// </summary>
+    public bool IsStopApplicationAfterApplyMigrations { get; init; } = false;
+}
+```
+```CSharp
+/// <summary>
+/// Configuration settings for Cross-Origin Resource Sharing (CORS).
+/// </summary>
+[AutoRegisterConfigSettings]
+[ConfigSettingsModule(WebApplicationModules.Cors)]
+public class CorsSettings
+{
+    /// <summary>
+    /// Enables CORS with a named policy.
+    /// 
+    /// Example: true/false.
+    /// </summary>
+    public bool EnableCors { get; init; } = true;
+
+    /// <summary>
+    /// The name of the CORS policy.
+    /// 
+    /// Example: AllowAccessFrontendQueries.
+    /// </summary>
+    public string? PolicyName { get; init; } = "AllowAccessFrontendQueries";
+
+    /// <summary>
+    /// List of allowed origins for the CORS policy.
+    /// 
+    /// Example: http://localhost:8082.
+    /// </summary>
+    public string[ ]? AllowedOrigins { get; init; }
+}
+```
 
 ### **What does this library do?**
 This library does not provide any functional features but serves as the inventory for the core library: [AspNetCoreMicroserviceInitializer.Registrations](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#aspnetcoremicroserviceinitializerregistrations).
@@ -656,9 +813,331 @@ This library provides the inventory for [AspNetCoreMicroserviceInitializer.Regis
 
 ### **What does this library do?**
 - Provides entity interfaces.
+```CSharp
+public interface IEntity
+{
+    /// <summary>
+    /// The creation date of the entity.
+    /// </summary>
+    DateTime CreationDate { get; set; }
+
+    /// <summary>
+    /// The date when the entity was last updated.
+    /// </summary>
+    DateTime LastUpdateDate { get; set; }
+
+    /// <summary>
+    /// Flag indicating whether the entity is deleted.
+    /// </summary>
+    bool IsDeleted { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Interface for a base SQL entity.
+/// </summary>
+/// <typeparam name="TId">The type of the Id.</typeparam>
+public interface ISqlEntity<TId> : IEntity
+    where TId : struct
+{
+    /// <summary>
+    /// The identifier of the entity.
+    /// </summary>
+    TId Id { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Interface for a base Redis entity.
+/// </summary>
+public interface IRedisEntity
+{
+    /// <summary>
+    /// The key of the entity.
+    /// </summary>
+    string Key { get; set; }
+
+    /// <summary>
+    /// The value of the entity, either as a string or JSON.
+    /// </summary>
+    string Value { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Interface for a base MongoDb entity.
+/// </summary>
+public interface IMongoEntity : IEntity
+{
+    /// <summary>
+    /// The identifier of the entity.
+    /// </summary>
+    [BsonId]
+    ObjectId Id { get; set; }
+}
+```
 - Offers repository interfaces.
+```CSharp
+/// <summary>
+/// Repository interface for reading data from Redis.
+/// </summary>
+/// <typeparam name="TEntity">The type of the entity.</typeparam>
+public interface IRedisReadRepository<TEntity>
+    where TEntity : IRedisEntity
+{
+    /// <summary>
+    /// Get records by keys.
+    /// </summary>
+    /// <param name="keys">An array of keys of type <see cref="IEnumerable{string}"/>.</param>
+    /// <returns>A collection of type <see cref="IEnumerable{TEntity}"/>.</returns>
+    Task<IEnumerable<TEntity>> GetByKeysAsync(
+        IEnumerable<string> keys,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get a record by its key.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <returns>An entity of type <see cref="TEntity"/>, or <see langword="null"/> if not found.</returns>
+    Task<TEntity?> GetByKeyAsync(
+        string key,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Check if an element exists.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> if the element exists, <see langword="false"/> if not.</returns>
+    Task<bool> IsExistsAsync(
+        string key,
+        CancellationToken cancellationToken = default);
+}
+```
+```CSharp
+/// <summary>
+/// Repository interface for writing data to MongoDb.
+/// </summary>
+/// <typeparam name="TEntity">The type of the entity.</typeparam>
+public interface IMongoWriteRepository<TEntity>
+    where TEntity : IMongoEntity
+{
+    /// <summary>
+    /// Method for inserting a record into the table.
+    /// </summary>
+    /// <param name="entity">An entity of type <see cref="TEntity"/>.</param>
+    Task InsertAsync(
+        TEntity entity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Method for inserting multiple records into the table.
+    /// </summary>
+    /// <param name="entities">An array of entities of type <see cref="IEnumerable{TEntity}"/>.</param>
+    Task InsertBatchAsync(
+        IEnumerable<TEntity> entities,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Update a record in the table.
+    /// </summary>
+    /// <param name="entity">An entity of type <see cref="TEntity"/>.</param>
+    Task UpdateAsync(
+        TEntity entity,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Method for updating multiple records in the table.
+    /// </summary>
+    /// <param name="entities">An array of entities of type <see cref="IEnumerable{TEntity}"/>.</param>
+    Task UpdateBatchAsync(
+        IEnumerable<TEntity> entities,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Method for deleting a record by its identifier.
+    /// </summary>
+    /// <param name="id">The identifier.</param>
+    Task DeleteByIdAsync(
+        ObjectId id,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Method for deleting records by their identifiers.
+    /// </summary>
+    /// <param name="ids">An array of identifiers of type <see cref="IEnumerable{ObjectId}"/>.</param>
+    /// <returns>The number of successfully deleted records.</returns>
+    Task DeleteByIdsAsync(
+        IEnumerable<ObjectId> ids,
+        CancellationToken cancellationToken = default);
+}
+```
+```CSharp
+/// <summary>
+/// Base repository interface for MongoDb.
+/// </summary>
+public interface IMongoRepository<TEntity> :
+    IMongoReadRepository<TEntity>,
+    IMongoWriteRepository<TEntity>
+    where TEntity : IMongoEntity
+{
+}
+```
+```CSharp
+/// <summary>
+/// Base repository interface for Redis.
+/// </summary>
+public interface IRedisRepository<TEntity> : 
+    IRedisReadRepository<TEntity>, 
+    IRedisWriteRepository<TEntity>
+    where TEntity : IRedisEntity
+{
+}
+```
+```CSharp
+/// <summary>
+/// Base repository interface.
+/// </summary>
+/// <typeparam name="TEntity">The type of the entity.</typeparam>
+public interface ISqlRepository<TEntity> :
+    ISqlReadRepository<TEntity>,
+    ISqlWriteRepository<TEntity>
+    where TEntity : ISqlEntity<long>
+{
+}
+```
 - Contains abstract base classes for repositories.
+```CSharp
+/// <summary>
+/// Abstract class for the base MongoDb repository.
+/// </summary>
+public abstract class MongoRepositoryBase<TEntity> : IMongoRepository<TEntity>
+    where TEntity : class, IMongoEntity
+{
+    /// <summary>
+    /// MongoDb client.
+    /// </summary>
+    protected readonly IMongoClient _client;
+
+    /// <summary>
+    /// MongoDb database.
+    /// </summary>
+    protected readonly IMongoDatabase _database;
+
+    /// <summary>
+    /// MongoDb collection.
+    /// </summary>
+    protected readonly IMongoCollection<TEntity> _collection;
+
+    /// <summary>
+    /// Constructor for <see cref="MongoRepositoryBase{TEntity}"/>.
+    /// </summary>
+    /// <param name="clientFactory">Factory to obtain a MongoDb client.</param>
+    /// <param name="connectionString">Connection string to the database.</param>
+    /// <param name="databaseName">The name of the database.</param>
+    protected MongoRepositoryBase(
+        IMongoClientFactory clientFactory, 
+        string connectionString,
+        string databaseName)
+    {
+        _client = clientFactory.GetClientByConnectionString(connectionString);
+        _database = _client.GetDatabase(databaseName);
+
+        var collectionName = MongoCollectionNameResolver.GetCollectionName<TEntity>();
+        _collection = _database.GetCollection<TEntity>(collectionName);
+    }
+
+
+    // Implementation
+}
+```
+```CSharp
+/// <summary>
+/// Abstract class for the base Redis repository.
+/// </summary>
+public abstract class RedisRepositoryBase<TEntity> : IRedisRepository<TEntity>
+    where TEntity : class, IRedisEntity, new()
+{
+    /// <summary>
+    /// Redis database.
+    /// </summary>
+    protected readonly IDatabase _database;
+
+    /// <summary>
+    /// Key prefix for uniformity.
+    /// </summary>
+    protected readonly string _keyPrefix;
+
+    /// <summary>
+    /// Model for connecting to the Redis database.
+    /// </summary>
+    protected readonly IConnectionMultiplexer _multiplexer;
+
+    /// <summary>
+    /// Repository constructor.
+    /// </summary>
+    /// <param name="clientFactory">Factory for obtaining a Redis client.</param>
+    /// <param name="connectionString">Connection string to Redis.</param>
+    /// <param name="keyPrefix">Key prefix for uniformity.</param>
+    protected RedisRepositoryBase(
+        IRedisClientFactory clientFactory,
+        string connectionString,
+        string keyPrefix)
+    {
+        _multiplexer = clientFactory.GetClientByConnectionString(connectionString);
+        _database = _multiplexer.GetDatabase();
+        _keyPrefix = keyPrefix;
+    }
+
+    //Implementation
+}
+```
+```CSharp
+/// <summary>
+/// Abstract class for the base Sql repository.
+/// </summary>
+public abstract class SqlRepositoryBase<TEntity> : ISqlRepository<TEntity>
+    where TEntity : class, ISqlEntity<long>
+{
+    /// <summary>
+    /// Database context.
+    /// </summary>
+    protected readonly DbContext _dbContext;
+
+    /// <summary>
+    /// Constructor for <see cref="SqlRepositoryBase{TEntity}"/>.
+    /// </summary>
+    /// <param name="dbContext">The database context.</param>
+    protected SqlRepositoryBase(DbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    // Implementation
+}
+```
 - Includes attributes for entities.
+```CSharp
+/// <summary>
+/// Attribute to specify the collection name in string format.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public class MongoCollectionAttribute : Attribute
+{
+    /// <summary>
+    /// The name of the collection.
+    /// </summary>
+    public string CollectionName { get; }
+
+    /// <summary>
+    /// Constructor of the attribute.
+    /// </summary>
+    /// <param name="collectionName">The name of the collection.</param>
+    public MongoCollectionAttribute(string collectionName)
+    {
+        CollectionName = collectionName;
+    }
+}
+```
 - Provides public utility services for internal use: **MongoClientWithConnectionString**, **RedisClientWithConnectionString**, **MongoClientFactory**, **RedisClientFactory**.
 
 ### **Key modules for functionality**
@@ -668,12 +1147,177 @@ This library provides the inventory for [AspNetCoreMicroserviceInitializer.Regis
 - Attributes.
 
 ### **Usage examples**
-(Examples to be added as needed.)
+```CSharp
+/// <summary>
+/// Internal model for storing a fact in the database.
+/// </summary>
+public class CatsFact : IEntity<long>
+{
+    /// <summary>
+    /// The model identifier.
+    /// </summary>
+    public long Id { get; set; }
+
+    /// <summary>
+    /// The text of the fact.
+    /// </summary>
+    public required string Text { get; set; }
+
+    /// <summary>
+    /// The creation date of the model.
+    /// </summary>
+    public DateTime CreationDate { get; set; }
+
+    /// <summary>
+    /// Flag indicating whether the model is deleted.
+    /// </summary>
+    public bool IsDeleted { get; set; }
+}
+```
+```CSharp
+/// <summary>
+/// Repository for working with <see cref="CatsFact"/>.
+/// </summary>
+[AutoRegisterRepository]
+public class CatsFactRepository : 
+    RepositoryBase<CatsFact>, 
+    ICatsFactRepository
+{
+    /// <summary>
+    /// The database context.
+    /// </summary>
+    private readonly FactsMicroserviceDbContext _microserviceDbContext;
+
+    public CatsFactRepository(FactsMicroserviceDbContext dbContext) : base(dbContext)
+    {
+        _microserviceDbContext = dbContext;
+    }
+
+    /// <summary>
+    /// Method to delete a record by its identifier.
+    /// </summary>
+    /// <param name="id">The record identifier.</param>
+    public override async Task DeleteByIdAsync(long id)
+    {
+        var model = await GetByIdAsync(id);
+
+        if (model is null)
+        {
+            throw new Exception("Couldn't get the model by ID to delete.");
+        }
+
+        model.IsDeleted = true;
+
+        await UpdateAsync(model);
+    }
+
+    /// <summary>
+    /// Method to get the count of records in the table.
+    /// </summary>
+    /// <returns>The count of records in the table.</returns>
+    public async Task<int> GetCountAsync()
+    {
+        return await _microserviceDbContext.Facts.CountAsync();
+    }
+}
+```
+```CSharp
+[MongoCollection("TestCollection")]
+public class DummyMongoDbEntity : IMongoEntity
+{
+    [BsonId]
+    public ObjectId Id { get; set; }
+    public DateTime CreationDate { get; set; }
+    public DateTime LastUpdateDate { get; set; }
+    public bool IsDeleted { get; set; }
+}
+```
+```CSharp
+[AutoRegisterRepository(interfaceType: typeof(IMongoRepository<DummyMongoDbEntity>))]
+public class DummyFirstMongoDbRepository : MongoRepositoryBase<DummyMongoDbEntity>
+{
+    public DummyFirstMongoDbRepository(IMongoClientFactory factory, IOptions<DummyFirstMongoSettings> settings) 
+        : base(factory, settings.Value.ConnectionString, settings.Value.DatabaseName)
+    {
+    }
+}
+```
+```CSharp
+[AutoRegisterRepository]
+public class DummyRedisSecondRepository : RedisRepositoryBase<DummyRedisEntity>
+{
+    public DummyRedisSecondRepository(IRedisClientFactory factory, IOptions<DummyRedisSecondSettings> settings) 
+        : base(factory, settings.Value.ConnectionString, "test_repository_redis_second")
+    {
+    }
+}
+```
+```CSharp
+[AutoRegisterRepository(interfaceType: typeof(ISqlRepository<DummyModel>))]
+public class DummyRepository : SqlRepositoryBase<DummyModel>
+{
+    public DummyRepository(DummyDbContext dbContext) : base(dbContext)
+    {
+    }
+}
+```
+```CSharp
+public class DatabaseController : ControllerBase
+{
+    private readonly ISqlRepository<DummyModel> _dummyRepository;
+    
+    // Implementation.
+}
+```
 
 ### **Usage features**
 - When initializing **[WebApplicationFacade](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D1%87%D1%82%D0%BE-%D0%B4%D0%B5%D0%BB%D0%B0%D1%87%D1%82%D0%B0-%D0%B1%D0%B8%D0%B1%D0%BB%D0%B8%D0%BE%D1%82%D0%B5%D0%BA%D0%B0)** and using `WebApplicationModules.MongoDatabase` or `WebApplicationModules.RedisDatabase`, the services `IRedisClientFactory` and `IMongoClientFactory` are automatically registered in the Dependency Injection (DI) container. You only need to pass them into your repository constructor. If you are not using **WebApplicationFacade**, you must manually register these services in DI.
+```CSharp
+services.AddSingleton<IMongoClientWithConnectionString>(sp =>
+{
+    return new MongoClientWithConnectionString(mongoSettings.ConnectionString);
+});
+
+services.AddTransient<IMongoClientFactory, MongoClientFactory>();
+```
+```CSharp
+services.AddSingleton<IRedisClientWithConnectionString>(sp =>
+{
+    return new RedisClientWithConnectionString(redisSettings.ConnectionString);
+});
+
+services.AddTransient<IRedisClientFactory, RedisClientFactory>();
+```
 - To enable automatic registration of `IMongoClientFactory` and `IRedisClientFactory`, follow the instructions for **[WebApplicationModules](https://github.com/qpashkaaa/Asp-Net-Core-Microservice-Initializer/wiki/Docs-(RU)#%D0%B2%D0%B2%D0%BE%D0%B4%D0%BD%D0%B0%D1%8F-%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D1%8F)** for the respective modules.
+```chsarp
+    /// <summary>
+    /// MongoDB database module.
+    /// 
+    /// For the correct operation of the module, it is necessary:
+    /// 1. Create repository models inheriting from MongoRepositoryBase.cs.
+    /// 2. Create settings models for each repository. Models must inherit from <see cref="MongoSettingsBase"/> and be assigned the <see cref="AutoRegisterConfigSettingsAttribute"/> attribute.
+    /// 3. Automatically create or manually populate MongoDB settings models in the appsettings.json file.
+    /// </summary>
+    MongoDatabase = 13,
+
+    /// <summary>
+    /// Redis database module.
+    ///
+    /// 1. Create repository models inheriting from RedisRepositoryBase.cs.
+    /// 2. Create settings models for each repository. Models must inherit from <see cref="RedisSettingsBase"/> and be assigned the <see cref="AutoRegisterConfigSettingsAttribute"/> attribute.
+    /// 3. Automatically create or manually populate Redis settings models in the appsettings.json file.
+    /// </summary>
+    RedisDatabase = 14
+```
 - The factory method in repositories is useful when a single microservice needs to connect to multiple databases of the same type, e.g., two MongoDB instances located at different URLs. In such cases:
   1. Create the necessary settings classes inheriting from `RedisSettingsBase` or `MongoSettingsBase`.
   2. Follow the setup instructions for `WebApplicationModules`.
 - Collections in MongoDB will be named after the `IMongoEntity` class unless the `MongoCollectionAttribute` is applied to override the default name.
+
+### **Dependencies.**
+- Microsoft.EntityFrameworkCore
+- Microsoft.EntityFrameworkCore.Design
+- Microsoft.EntityFrameworkCore.Relational
+- Microsoft.EntityFrameworkCore.Tools
+- MongoDB.Driver
+- StackExchange.Redis
