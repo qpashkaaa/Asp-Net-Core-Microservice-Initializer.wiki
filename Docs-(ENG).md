@@ -252,7 +252,7 @@ var app = new WebApplicationFacade(modules)
     .InitBaseConfig()
     .CreateApplication();
 ```
-```chsarp
+```CSharp
 /// <summary>
 /// Configuration model for the Cats Facts API.
 /// </summary>
