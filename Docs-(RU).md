@@ -1361,9 +1361,7 @@ app.Run();
 - Коллекция в MongoDb будет называться также, как и класс сущности `IMongoEntity`, если на ней не используется атрибут `MongoCollectionAttribute`.
 
 ### **Зависимости**
-- Microsoft.EntityFrameworkCore
-- Microsoft.EntityFrameworkCore.Design
-- Microsoft.EntityFrameworkCore.Relational
-- Microsoft.EntityFrameworkCore.Tools
-- MongoDB.Driver
-- StackExchange.Redis
+- [Microsoft.EntityFrameworkCore](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/) (>= 9.0.0)
+- [Microsoft.EntityFrameworkCore.Relational](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/) (>= 9.0.0)
+- [MongoDB.Driver](https://www.nuget.org/packages/MongoDB.Driver/) (>= 3.0.0)
+- [StackExchange.Redis](https://www.nuget.org/packages/StackExchange.Redis/) (>= 2.8.22)
